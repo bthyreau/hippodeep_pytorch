@@ -422,7 +422,12 @@ def main():
         print(" *** Error: can't open file. Skip")
         continue
 
-    d = img.get_fdata(caching="unchanged", dtype=np.float32)
+    try:
+        d = img.get_fdata(caching="unchanged", dtype=np.float32)
+    except Exception as e:
+        print(" *** Error: can't load image file. Skip (%s)" % e)
+        continue
+
     while len(d.shape) > 3:
         print("Warning: this looks like a timeserie. Averaging it")
         open(fname + ".warning.txt", "a").write("dim not 3. Averaging last dimension\n")
@@ -543,6 +548,12 @@ def main():
     wnat = np.linalg.lstsq(bbox_world(img.affine, img.shape[:3]), bbox_one @ revaff1, rcond=None)[0]
     wmni = np.linalg.lstsq(bbox_world(affine64_mni, (64,64,64)), bbox_one, rcond=None)[0]
     M = (wnat @ inv(np.asarray(tA[0].cpu())) @ inv(wmni)).T
+    try:
+        inv(M)
+    except np.linalg.LinAlgError:
+        print("*** Error - Singular Matrix", M)
+        continue
+
     # [native world coord] @ M.T -> [mni world coord] , in LAS space
 
     if OUTPUT_DEBUG:
